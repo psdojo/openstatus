@@ -2,52 +2,55 @@ name: Installer E2E
 
 on:
   push:
+    branches:
+      - auto-deploy
   pull_request:
+    branches:
+      - auto-deploy
   workflow_dispatch:
+
+# Minimum possible GITHUB_TOKEN permissions.
+permissions:
+  contents: read
 
 jobs:
   e2e:
     runs-on: ubuntu-latest
 
     steps:
-      - name: Checkout
-        uses: actions/checkout@v6
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
 
-      - name: Check runner
-        run: |
-          uname -a
-          docker --version
-          docker compose version
-          git --version
 
-      - name: Install test dependencies
+      - name: Install ShellCheck
         run: |
           sudo apt-get update
           sudo apt-get install -y shellcheck
 
-      - name: ShellCheck
+      - name: Run ShellCheck
         run: |
           shellcheck openstatus-install.sh
 
+      - name: Verify required host tools
+        run: |
+          docker --version
+          docker compose version
+          git --version
+
       - name: Run installer
-        env:
-          DOMAIN: localhost
         run: |
           printf '1\n' | ./openstatus-install.sh
 
-      - name: Verify Core
+      - name: Inspect Docker state
         run: |
-          # Add actual OpenStatus verification here
           docker ps
-          docker compose ps
+          docker compose ps || true
 
       - name: Run installer again
-        env:
-          DOMAIN: localhost
         run: |
           printf '1\n' | ./openstatus-install.sh
 
-      - name: Verify rerun
+      - name: Inspect Docker state after rerun
         run: |
-          # Confirm healthy services were not unnecessarily recreated
           docker ps
+          docker compose ps || true

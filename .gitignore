@@ -1,0 +1,6 @@
+# Installer state and secrets
+.openstatus/
+
+# Local environment files
+.env
+.env.*
